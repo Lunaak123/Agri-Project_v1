@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌾 FarmGuard AI - Complete Farm Monitoring System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #10b981 0%, #059669 50%, #047857 100%);
+        }
+        
+        .card-shadow {
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .upload-area {
+            border: 2px dashed #d1d5db;
+            transition: all 0.3s ease;
+        }
+        
+        .upload-area:hover {
+            border-color: #10b981;
+            background-color: #f0fdf4;
+        }
+        
+        .upload-area.dragover {
+            border-color: #10b981;
+            background-color: #dcfce7;
+        }
+        
+        .result-card {
+            transform: translateY(20px);
+            opacity: 0;
+            transition: all 0.6s ease;
+        }
+        
+        .result-card.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .progress-bar {
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+        
+        .tab-button {
+            transition: all 0.3s ease;
+        }
+        
+        .tab-button.active {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+        
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="gradient-bg text-white py-8">
+        <div class="container mx-auto px-6">
+            <div class="text-center">
+                <h1 class="text-4xl font-bold mb-2">🌾 FarmGuard AI</h1>
+                <p class="text-xl opacity-90">Complete Farm Monitoring & Disease Detection System</p>
+                <p class="text-sm opacity-75 mt-2">Plant Health • Pest Detection • Stress Analysis</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="bg-white shadow-sm border-b">
+        <div class="container mx-auto px-6">
+            <div class="flex space-x-1 py-4">
+                <button class="tab-button active px-6 py-3 rounded-lg font-medium" data-tab="plant-disease">
+                    🌿 Plant Disease Detection
+                </button>
+                <button class="tab-button px-6 py-3 rounded-lg font-medium" data-tab="plant-stress">
+                    🎵 Plant Stress Analysis
+                </button>
+                <button class="tab-button px-6 py-3 rounded-lg font-medium" data-tab="pest-detection">
+                    🦗 Pest Identification
+                </button>
+                <button class="tab-button px-6 py-3 rounded-lg font-medium" data-tab="farm-overview">
+                    📊 Farm Overview
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-6 py-8">
+        <!-- Plant Disease Detection Tab -->
+        <div id="plant-disease" class="tab-content">
+            <div class="bg-white rounded-2xl p-8 card-shadow">
+                <div class="text-center mb-8">
+                    <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <span class="text-3xl">🌿</span>
+                    </div>
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">Plant Disease Detection</h2>
+                    <p class="text-gray-600">Upload plant leaf images to identify diseases and get treatment recommendations</p>
+                </div>
+
+                <div class="grid lg:grid-cols-2 gap-8">
+                    <div class="space-y-6">
+                        <div class="upload-area rounded-xl p-8 text-center cursor-pointer" id="diseaseImageUpload">
+                            <svg class="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                            <p class="text-lg font-medium text-gray-700 mb-2">Drop plant image here</p>
+                            <p class="text-sm text-gray-500">JPG, PNG up to 10MB</p>
+                            <input type="file" id="diseaseImageFile" accept="image/*" class="hidden">
+                        </div>
+
+                        <div id="diseaseImagePreview" class="hidden">
+                            <img id="diseasePreviewImg" class="w-full h-64 object-cover rounded-xl border-2 border-gray-200" alt="Plant Preview">
+                        </div>
+
+                        <div id="diseaseProgress" class="hidden">
+                            <div class="bg-gray-200 rounded-full h-3 mb-3">
+                                <div class="bg-green-500 h-3 rounded-full progress-bar" id="diseaseProgressBar"></div>
+                            </div>
+                            <p class="text-center text-gray-600">Analyzing plant health...</p>
+                        </div>
+                    </div>
+
+                    <div id="diseaseResult" class="result-card hidden">
+                        <div class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-6 border border-green-200">
+                            <h3 class="text-xl font-bold text-gray-800 mb-4">🔬 Disease Analysis</h3>
+                            
+                            <div class="space-y-4">
+                                <div class="bg-white rounded-lg p-4">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <span class="font-medium text-gray-700">Detected Disease:</span>
+                                        <span class="px-3 py-1 rounded-full text-sm font-medium" id="diseaseLabel">Analyzing...</span>
+                                    </div>
+                                    <div class="flex justify-between items-center mb-2">
+                                        <span class="text-gray-600">Confidence Level:</span>
+                                        <span class="font-bold text-lg" id="diseaseConfidence">0%</span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-gray-600">Severity:</span>
+                                        <span class="font-medium" id="diseaseSeverity">Unknown</span>
+                                    </div>
+                                </div>
+
+                                <div class="bg-white rounded-lg p-4">
+                                    <h4 class="font-medium text-gray-800 mb-2">💊 Treatment Recommendations:</h4>
+                                    <div id="diseaseRecommendations" class="text-sm text-gray-700 space-y-1">
+                                        <p>Upload an image to get treatment recommendations</p>
+                                    </div>
+                                </div>
+
+                                <div class="bg-white rounded-lg p-4">
+                                    <h4 class="font-medium text-gray-800 mb-2">⚠️ Prevention Tips:</h4>
+                                    <div id="diseasePrevention" class="text-sm text-gray-700 space-y-1">
+                                        <p>Prevention tips will appear after analysis</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Plant Stress Analysis Tab -->
+        <div id="plant-stress" class="tab-content hidden">
+            <div class="bg-white rounded-2xl p-8 card-shadow">
+                <div class="text-center mb-8">
+                    <div class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <span class="text-3xl">🎵</span>
+                    </div>
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">Plant Stress Analysis</h2>
+                    <p class="text-gray-600">Analyze ultrasonic plant sounds to detect stress levels and environmental issues</p>
+                </div>
+
+                <div class="grid lg:grid-cols-2 gap-8">
+                    <div class="space-y-6">
+                        <div class="upload-area rounded-xl p-8 text-center cursor-pointer" id="stressAudioUpload">
+                            <svg class="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M9 12a1 1 0 01-1-1V8a1 1 0 011-1h1a1 1 0 011 1v3a1 1 0 01-1 1H9z"></path>
+                            </svg>
+                            <p class="text-lg font-medium text-gray-700 mb-2">Drop audio file here</p>
+                            <p class="text-sm text-gray-500">WAV, MP3 up to 15MB</p>
+                            <input type="file" id="stressAudioFile" accept="audio/*" class="hidden">
+                        </div>
+
+                        <div id="stressProgress" class="hidden">
+                            <div class="bg-gray-200 rounded-full h-3 mb-3">
+                                <div class="bg-blue-500 h-3 rounded-full progress-bar" id="stressProgressBar"></div>
+                            </div>
+                            <p class="text-center text-gray-600">Processing audio signals...</p>
+                        </div>
+                    </div>
+
+                    <div id="stressResult" class="result-card hidden">
+                        <div class="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-6 border border-blue-200">
+                            <h3 class="text-xl font-bold text-gray-800 mb-4">📊 Stress Analysis</h3>
+                            
+                            <div class="space-y-4">
+                                <div class="bg-white rounded-lg p-4">
+                                    <h4 class="font-medium text-gray-800 mb-3">Stress Levels:</h4>
+                                    <div class="space-y-3">
+                                        <div class="flex justify-between items-center">
+                                            <span class="text-gray-600">Normal</span>
+                                            <div class="flex items-center space-x-2">
+                                                <div class="w-32 bg-gray-200 rounded-full h-2">
+                                                    <div class="bg-green-500 h-2 rounded-full" id="normalStressBar"></div>
+                                                </div>
+                                                <span class="text-sm font-medium w-12" id="normalStressPercent">0%</span>
+                                            </div>
+                                        </div>
+                                        <div class="flex justify-between items-center">
+                                            <span class="text-gray-600">Stressed</span>
+                                            <div class="flex items-center space-x-2">
+                                                <div class="w-32 bg-gray-200 rounded-full h-2">
+                                                    <div class="bg-red-500 h-2 rounded-full" id="stressedStressBar"></div>
+                                                </div>
+                                                <span class="text-sm font-medium w-12" id="stressedStressPercent">0%</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="bg-white rounded-lg p-4">
+                                    <h4 class="font-medium text-gray-800 mb-2">🌡️ Environmental Factors:</h4>
+                                    <div id="environmentalFactors" class="text-sm text-gray-700 space-y-1">
+                                        <p>Analyze audio to identify stress factors</p>
+                                    </div>
+                                </div>
+
+                                <div class="bg-white rounded-lg p-4">
+                                    <h4 class="font-medium text-gray-800 mb-2">💡 Recommendations:</h4>
+                                    <div id="stressRecommendations" class="text-sm text-gray-700 space-y-1">
+                                        <p>Upload audio to get care recommendations</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pest Detection Tab -->
+        <div id="pest-detection" class="tab-content hidden">
+            <div class="bg-white rounded-2xl p-8 card-shadow">
+                <div class="text-center mb-8">
+                    <div class="w-20 h-20 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <span class="text-3xl">🦗</span>
+                    </div>
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">Pest Identification</h2>
+                    <p class="text-gray-600">Identify pests through sound analysis and get targeted control strategies</p>
+                </div>
+
+                <div class="grid lg:grid-cols-2 gap-8">
+                    <div class="space-y-6">
+                        <div class="upload-area rounded-xl p-8 text-center cursor-pointer" id="pestAudioUpload">
+                            <svg class="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path>
+                            </svg>
+                            <p class="text-lg font-medium text-gray-700 mb-2">Record or upload pest sounds</p>
+                            <p class="text-sm text-gray-500">WAV, MP3 up to 20MB</p>
+                            <input type="file" id="pestAudioFile" accept="audio/*" class="hidden">
+                        </div>
+
+                        <div class="flex space-x-4">
+                            <button id="recordButton" class="flex-1 bg-red-500 hover:bg-red-600 text-white py-3 px-6 rounded-lg font-medium transition-colors">
+                                🎙️ Start Recording
+                            </button>
+                            <button id="stopButton" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-3 px-6 rounded-lg font-medium transition-colors" disabled>
+                                ⏹️ Stop Recording
+                            </button>
+                        </div>
+
+                        <div id="pestProgress" class="hidden">
+                            <div class="bg-gray-200 rounded-full h-3 mb-3">
+                                <div class="bg-orange-500 h-3 rounded-full progress-bar" id="pestProgressBar"></div>
+                            </div>
+                            <p class="text-center text-gray-600">Identifying pest species...</p>
+                        </div>
+                    </div>
+
+                    <div id="pestResult" class="result-card hidden">
+                        <div class="bg-gradient-to-br from-orange-50 to-red-50 rounded-xl p-6 border border-orange-200">
+                            <h3 class="text-xl font-bold text-gray-800 mb-4">🔍 Pest Identification</h3>
+                            
+                            <div class="space-y-4">
+                                <div class="bg-white rounded-lg p-4">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <span class="font-medium text-gray-700">Detected Pest:</span>
+                                        <span class="px-3 py-1 rounded-full text-sm font-medium" id="pestLabel">Analyzing...</span>
+                                    </div>
+                                    <div class="flex justify-between items-center mb-2">
+                                        <span class="text-gray-600">Confidence:</span>
+                                        <span class="font-bold text-lg" id="pestConfidence">0%</span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-gray-600">Threat Level:</span>
+                                        <span class="font-medium" id="pestThreat">Unknown</span>
+                                    </div>
+                                </div>
+
+                                <div class="bg-white rounded-lg p-4">
+                                    <h4 class="font-medium text-gray-800 mb-2">🎯 Control Methods:</h4>
+                                    <div id="pestControl" class="text-sm text-gray-700 space-y-1">
+                                        <p>Upload audio to get control strategies</p>
+                                    </div>
+                                </div>
+
+                                <div class="bg-white rounded-lg p-4">
+                                    <h4 class="font-medium text-gray-800 mb-2">📍 Area Coverage:</h4>
+                                    <div id="pestCoverage" class="text-sm text-gray-700">
+                                        <p>Estimated affected area will be calculated</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Farm Overview Tab -->
+        <div id="farm-overview" class="tab-content hidden">
+            <div class="space-y-8">
+                <!-- Overall Farm Health -->
+                <div class="bg-white rounded-2xl p-8 card-shadow">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">🌾 Farm Health Dashboard</h2>
+                    
+                    <div class="grid md:grid-cols-4 gap-6 mb-8">
+                        <div class="text-center p-6 bg-gradient-to-br from-green-50 to-green-100 rounded-xl">
+                            <div class="text-4xl mb-2" id="overallHealthIcon">🌱</div>
+                            <h3 class="font-semibold text-gray-800 mb-1">Overall Health</h3>
+                            <p class="text-xl font-bold" id="overallHealthStatus">Monitoring...</p>
+                        </div>
+                        
+                        <div class="text-center p-6 bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl">
+                            <div class="text-4xl mb-2">🎵</div>
+                            <h3 class="font-semibold text-gray-800 mb-1">Stress Level</h3>
+                            <p class="text-xl font-bold" id="farmStressLevel">Unknown</p>
+                        </div>
+                        
+                        <div class="text-4xl mb-2 text-center p-6 bg-gradient-to-br from-red-50 to-red-100 rounded-xl">
+                            <div class="text-4xl mb-2">🦗</div>
+                            <h3 class="font-semibold text-gray-800 mb-1">Pest Activity</h3>
+                            <p class="text-xl font-bold" id="pestActivity">No Data</p>
+                        </div>
+                        
+                        <div class="text-center p-6 bg-gradient-to-br from-yellow-50 to-yellow-100 rounded-xl">
+                            <div class="text-4xl mb-2">⚠️</div>
+                            <h3 class="font-semibold text-gray-800 mb-1">Alerts</h3>
+                            <p class="text-xl font-bold" id="activeAlerts">0</p>
+                        </div>
+                    </div>
+
+                    <!-- Recent Analysis Results -->
+                    <div class="grid lg:grid-cols-3 gap-6">
+                        <div class="bg-gray-50 rounded-xl p-6">
+                            <h3 class="font-semibold text-gray-800 mb-4">🌿 Recent Disease Scans</h3>
+                            <div id="recentDiseaseScans" class="space-y-3">
+                                <p class="text-gray-500 text-sm">No recent scans</p>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gray-50 rounded-xl p-6">
+                            <h3 class="font-semibold text-gray-800 mb-4">🎵 Stress Monitoring</h3>
+                            <div id="recentStressAnalysis" class="space-y-3">
+                                <p class="text-gray-500 text-sm">No recent analysis</p>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gray-50 rounded-xl p-6">
+                            <h3 class="font-semibold text-gray-800 mb-4">🦗 Pest Detection</h3>
+                            <div id="recentPestDetection" class="space-y-3">
+                                <p class="text-gray-500 text-sm">No recent detections</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Items -->
+                <div class="bg-white rounded-2xl p-8 card-shadow">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6">📋 Recommended Actions</h2>
+                    <div id="actionItems" class="space-y-4">
+                        <div class="flex items-center p-4 bg-blue-50 rounded-lg border border-blue-200">
+                            <span class="text-2xl mr-4">ℹ️</span>
+                            <div>
+                                <h3 class="font-medium text-gray-800">Start Monitoring</h3>
+                                <p class="text-sm text-gray-600">Begin by uploading plant images, audio recordings, or pest sounds to start comprehensive farm monitoring.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Global state management
+        let farmData = {
+            diseaseAnalysis: null,
+            stressAnalysis: null,
+            pestAnalysis: null,
+            recentScans: [],
+            alerts: []
+        };
+
+        let isRecording = false;
+        let mediaRecorder = null;
+        let audioChunks = [];
+
+        // Tab switching
+        document.querySelectorAll('.tab-button').forEach(button => {
+            button.addEventListener('click', () => {
+                const tabId = button.dataset.tab;
+                switchTab(tabId);
+                
+                // Update active button
+                document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+                button.classList.add('active');
+            });
+        });
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            document.getElementById(tabId).classList.remove('hidden');
+        }
+
+        // Disease Detection Setup
+        setupUploadHandler('diseaseImageUpload', 'diseaseImageFile', processDiseaseImage);
+        
+        // Stress Analysis Setup
+        setupUploadHandler('stressAudioUpload', 'stressAudioFile', processStressAudio);
+        
+        // Pest Detection Setup
+        setupUploadHandler('pestAudioUpload', 'pestAudioFile', processPestAudio);
+
+        // Recording functionality
+        document.getElementById('recordButton').addEventListener('click', startRecording);
+        document.getElementById('stopButton').addEventListener('click', stopRecording);
+
+        function setupUploadHandler(uploadId, fileId, processor) {
+            const uploadArea = document.getElementById(uploadId);
+            const fileInput = document.getElementById(fileId);
+            
+            uploadArea.addEventListener('click', () => fileInput.click());
+            uploadArea.addEventListener('dragover', handleDragOver);
+            uploadArea.addEventListener('drop', (e) => handleDrop(e, processor));
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    processor(e.target.files[0]);
+                }
+            });
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('dragover');
+        }
+
+        function handleDrop(e, processor) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                processor(files[0]);
+            }
+        }
+
+        // Disease Detection ML Algorithm Simulation
+        function processDiseaseImage(file) {
+            if (!file.type.includes('image')) {
+                alert('Please select a valid image file');
+                return;
+            }
+
+            // Show preview
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('diseasePreviewImg').src = e.target.result;
+                document.getElementById('diseaseImagePreview').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+
+            showProgress('diseaseProgress', 'diseaseProgressBar');
+            
+            // Simulate MobileNet disease detection
+            setTimeout(() => {
+                const diseases = [
+                    { name: 'Healthy Plant', severity: 'None', color: 'green' },
+                    { name: 'Leaf Spot Disease', severity: 'Moderate', color: 'yellow' },
+                    { name: 'Powdery Mildew', severity: 'High', color: 'red' },
+                    { name: 'Rust Disease', severity: 'Moderate', color: 'orange' },
+                    { name: 'Bacterial Blight', severity: 'High', color: 'red' },
+                    { name: 'Viral Mosaic', severity: 'High', color: 'red' },
+                    { name: 'Nutrient Deficiency', severity: 'Low', color: 'yellow' },
+                    { name: 'Fungal Infection', severity: 'Moderate', color: 'orange' }
+                ];
+                
+                const detected = diseases[Math.floor(Math.random() * diseases.length)];
+                const confidence = Math.floor(Math.random() * 30 + 70); // 70-100%
+                
+                displayDiseaseResults(detected, confidence);
+                
+                farmData.diseaseAnalysis = { disease: detected.name, confidence, severity: detected.severity };
+                updateFarmOverview();
+            }, 3000);
+        }
+
+        // Plant Stress Analysis ML Algorithm Simulation
+        function processStressAudio(file) {
+            if (!file.type.includes('audio')) {
+                alert('Please select a valid audio file');
+                return;
+            }
+
+            showProgress('stressProgress', 'stressProgressBar');
+            
+            // Simulate MFCC feature extraction and CNN analysis
+            setTimeout(() => {
+                const stressLevel = Math.random();
+                const normalLevel = 1 - stressLevel;
+                
+                const results = {
+                    normal: normalLevel,
+                    stressed: stressLevel
+                };
+                
+                displayStressResults(results);
+                
+                farmData.stressAnalysis = results;
+                updateFarmOverview();
+            }, 2500);
+        }
+
+        // Pest Detection ML Algorithm Simulation
+        function processPestAudio(file) {
+            if (!file.type.includes('audio')) {
+                alert('Please select a valid audio file');
+                return;
+            }
+
+            showProgress('pestProgress', 'pestProgressBar');
+            
+            // Simulate pest sound classification
+            setTimeout(() => {
+                const pests = [
+                    { name: 'No Pests Detected', threat: 'None', color: 'green' },
+                    { name: 'Aphids', threat: 'Low', color: 'yellow' },
+                    { name: 'Thrips', threat: 'Moderate', color: 'orange' },
+                    { name: 'Whiteflies', threat: 'Moderate', color: 'orange' },
+                    { name: 'Spider Mites', threat: 'High', color: 'red' },
+                    { name: 'Caterpillars', threat: 'High', color: 'red' },
+                    { name: 'Beetles', threat: 'Moderate', color: 'orange' },
+                    { name: 'Grasshoppers', threat: 'High', color: 'red' }
+                ];
+                
+                const detected = pests[Math.floor(Math.random() * pests.length)];
+                const confidence = Math.floor(Math.random() * 25 + 75); // 75-100%
+                
+                displayPestResults(detected, confidence);
+                
+                farmData.pestAnalysis = { pest: detected.name, confidence, threat: detected.threat };
+                updateFarmOverview();
+            }, 2800);
+        }
+
+        // Recording functionality
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+                
+                mediaRecorder.ondataavailable = (event) => {
+                    audioChunks.push(event.data);
+                };
+                
+                mediaRecorder.onstop = () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                    processPestAudio(audioBlob);
+                };
+                
+                mediaRecorder.start();
+                isRecording = true;
+                
+                document.getElementById('recordButton').disabled = true;
+                document.getElementById('stopButton').disabled = false;
+                document.getElementById('recordButton').textContent = '🔴 Recording...';
+                document.getElementById('recordButton').classList.add('pulse');
+                
+            } catch (error) {
+                alert('Could not access microphone. Please check permissions.');
+            }
+        }
+
+        function stopRecording() {
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+                mediaRecorder.stream.getTracks().forEach(track => track.stop());
+                
+                isRecording = false;
+                document.getElementById('recordButton').disabled = false;
+                document.getElementById('stopButton').disabled = true;
+                document.getElementById('recordButton').textContent = '🎙️ Start Recording';
+                document.getElementById('recordButton').classList.remove('pulse');
+            }
+        }
+
+        function showProgress(progressId, barId) {
+            document.getElementById(progressId).classList.remove('hidden');
+            
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 15 + 5;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                }
+                document.getElementById(barId).style.width = progress + '%';
+            }, 200);
+        }
+
+        function displayDiseaseResults(disease, confidence) {
+            document.getElementById('diseaseProgress').classList.add('hidden');
+            
+            const labelElement = document.getElementById('diseaseLabel');
+            labelElement.textContent = disease.name;
+            labelElement.className = `px-3 py-1 rounded-full text-sm font-medium bg-${disease.color}-100 text-${disease.color}-800`;
+            
+            document.getElementById('diseaseConfidence').textContent = confidence + '%';
+            document.getElementById('diseaseSeverity').textContent = disease.severity;
+            
+            // Treatment recommendations based on disease
+            const treatments = getDiseaseRecommendations(disease.name);
+            document.getElementById('diseaseRecommendations').innerHTML = treatments.join('<br>');
+            
+            const prevention = getDiseasePrevention(disease.name);
+            document.getElementById('diseasePrevention').innerHTML = prevention.join('<br>');
+            
+            showResultCard('diseaseResult');
+        }
+
+        function displayStressResults(results) {
+            document.getElementById('stressProgress').classList.add('hidden');
+            
+            const normalPercent = Math.round(results.normal * 100);
+            const stressedPercent = Math.round(results.stressed * 100);
+            
+            document.getElementById('normalStressBar').style.width = normalPercent + '%';
+            document.getElementById('stressedStressBar').style.width = stressedPercent + '%';
+            document.getElementById('normalStressPercent').textContent = normalPercent + '%';
+            document.getElementById('stressedStressPercent').textContent = stressedPercent + '%';
+            
+            // Environmental factors
+            const factors = getStressFactors(results.stressed);
+            document.getElementById('environmentalFactors').innerHTML = factors.join('<br>');
+            
+            const recommendations = getStressRecommendations(results.stressed);
+            document.getElementById('stressRecommendations').innerHTML = recommendations.join('<br>');
+            
+            showResultCard('stressResult');
+        }
+
+        function displayPestResults(pest, confidence) {
+            document.getElementById('pestProgress').classList.add('hidden');
+            
+            const labelElement = document.getElementById('pestLabel');
+            labelElement.textContent = pest.name;
+            labelElement.className = `px-3 py-1 rounded-full text-sm font-medium bg-${pest.color}-100 text-${pest.color}-800`;
+            
+            document.getElementById('pestConfidence').textContent = confidence + '%';
+            document.getElementById('pestThreat').textContent = pest.threat;
+            
+            const control = getPestControl(pest.name);
+            document.getElementById('pestControl').innerHTML = control.join('<br>');
+            
+            const coverage = getPestCoverage(pest.threat);
+            document.getElementById('pestCoverage').innerHTML = coverage;
+            
+            showResultCard('pestResult');
+        }
+
+        function showResultCard(cardId) {
+            const card = document.getElementById(cardId);
+            card.classList.remove('hidden');
+            setTimeout(() => card.classList.add('show'), 100);
+        }
+
+        // ML Algorithm Helper Functions
+        function getDiseaseRecommendations(disease) {
+            const recommendations = {
+                'Healthy Plant': ['• Continue current care routine', '• Regular monitoring recommended', '• Maintain optimal growing conditions'],
+                'Leaf Spot Disease': ['• Apply copper-based fungicide', '• Improve air circulation', '• Remove affected leaves', '• Avoid overhead watering'],
+                'Powdery Mildew': ['• Apply sulfur-based treatment', '• Increase air circulation', '• Reduce humidity levels', '• Remove infected plant parts'],
+                'Rust Disease': ['• Apply systemic fungicide', '• Remove infected leaves immediately', '• Improve drainage', '• Avoid wetting leaves'],
+                'Bacterial Blight': ['• Apply copper bactericide', '• Remove infected tissue', '• Improve sanitation', '• Avoid overhead irrigation'],
+                'Viral Mosaic': ['• Remove infected plants', '• Control insect vectors', '• Use virus-free seeds', '• Quarantine affected area'],
+                'Nutrient Deficiency': ['• Apply balanced fertilizer', '• Test soil pH levels', '• Improve soil drainage', '• Consider foliar feeding'],
+                'Fungal Infection': ['• Apply appropriate fungicide', '• Improve air circulation', '• Reduce moisture levels', '• Remove debris']
+            };
+            return recommendations[disease] || ['• Consult agricultural specialist', '• Monitor plant closely', '• Maintain good hygiene'];
+        }
+
+        function getDiseasePrevention(disease) {
+            return [
+                '• Maintain proper plant spacing',
+                '• Ensure good drainage',
+                '• Practice crop rotation',
+                '• Use disease-resistant varieties',
+                '• Regular field sanitation'
+            ];
+        }
+
+        function getStressFactors(stressLevel) {
+            if (stressLevel > 0.7) {
+                return ['• High temperature stress detected', '• Possible water deficit', '• Light stress indicators present'];
+            } else if (stressLevel > 0.4) {
+                return ['• Moderate environmental stress', '• Check irrigation schedule', '• Monitor temperature fluctuations'];
+            } else {
+                return ['• Minimal stress detected', '• Environmental conditions appear optimal', '• Continue current management'];
+            }
+        }
+
+        function getStressRecommendations(stressLevel) {
+            if (stressLevel > 0.7) {
+                return ['• Immediate irrigation needed', '• Provide shade during peak hours', '• Check soil moisture levels', '• Monitor temperature closely'];
+            } else if (stressLevel > 0.4) {
+                return ['• Adjust watering schedule', '• Monitor environmental conditions', '• Consider stress-reducing measures'];
+            } else {
+                return ['• Maintain current care routine', '• Continue regular monitoring', '• Optimal growing conditions'];
+            }
+        }
+
+        function getPestControl(pest) {
+            const controls = {
+                'No Pests Detected': ['• Continue monitoring', '• Maintain preventive measures', '• Regular field inspection'],
+                'Aphids': ['• Apply insecticidal soap', '• Introduce beneficial insects', '• Use reflective mulch', '• Monitor regularly'],
+                'Thrips': ['• Use blue sticky traps', '• Apply predatory mites', '• Systemic insecticide if severe', '• Remove weeds nearby'],
+                'Whiteflies': ['• Yellow sticky traps', '• Biological control agents', '• Reflective mulch', '• Insecticidal soap spray'],
+                'Spider Mites': ['• Increase humidity', '• Predatory mites release', '• Miticide application', '• Remove heavily infested leaves'],
+                'Caterpillars': ['• Bacillus thuringiensis spray', '• Hand picking if feasible', '• Pheromone traps', '• Natural predators'],
+                'Beetles': ['• Targeted insecticide', '• Physical barriers', '• Beneficial nematodes', '• Crop rotation'],
+                'Grasshoppers': ['• Barrier crops', '• Biological control', '• Targeted spraying', '• Habitat modification']
+            };
+            return controls[pest] || ['• Consult pest management specialist', '• Identify pest accurately', '• Monitor population levels'];
+        }
+
+        function getPestCoverage(threat) {
+            const coverage = {
+                'None': 'No treatment area required',
+                'Low': 'Estimated affected area: 5-10% of field',
+                'Moderate': 'Estimated affected area: 15-30% of field',
+                'High': 'Estimated affected area: 40-60% of field'
+            };
+            return coverage[threat] || 'Assessment needed';
+        }
+
+        function updateFarmOverview() {
+            // Update overall health status
+            let healthScore = 100;
+            let alerts = 0;
+            
+            if (farmData.diseaseAnalysis) {
+                if (farmData.diseaseAnalysis.disease !== 'Healthy Plant') {
+                    healthScore -= 30;
+                    alerts++;
+                }
+            }
+            
+            if (farmData.stressAnalysis) {
+                if (farmData.stressAnalysis.stressed > 0.6) {
+                    healthScore -= 25;
+                    alerts++;
+                }
+            }
+            
+            if (farmData.pestAnalysis) {
+                if (farmData.pestAnalysis.pest !== 'No Pests Detected') {
+                    healthScore -= 20;
+                    alerts++;
+                }
+            }
+            
+            // Update dashboard
+            const healthStatus = healthScore > 80 ? 'Excellent' : healthScore > 60 ? 'Good' : healthScore > 40 ? 'Fair' : 'Poor';
+            const healthIcon = healthScore > 80 ? '🌟' : healthScore > 60 ? '🌱' : healthScore > 40 ? '🟡' : '🔴';
+            
+            document.getElementById('overallHealthStatus').textContent = healthStatus;
+            document.getElementById('overallHealthIcon').textContent = healthIcon;
+            document.getElementById('activeAlerts').textContent = alerts;
+            
+            // Update stress level
+            if (farmData.stressAnalysis) {
+                const stressLevel = farmData.stressAnalysis.stressed > 0.6 ? 'High' : farmData.stressAnalysis.stressed > 0.3 ? 'Moderate' : 'Low';
+                document.getElementById('farmStressLevel').textContent = stressLevel;
+            }
+            
+            // Update pest activity
+            if (farmData.pestAnalysis) {
+                document.getElementById('pestActivity').textContent = farmData.pestAnalysis.threat;
+            }
+            
+            // Update recent scans
+            updateRecentScans();
+            updateActionItems(alerts, healthScore);
+        }
+
+        function updateRecentScans() {
+            const diseaseScans = document.getElementById('recentDiseaseScans');
+            const stressAnalysis = document.getElementById('recentStressAnalysis');
+            const pestDetection = document.getElementById('recentPestDetection');
+            
+            if (farmData.diseaseAnalysis) {
+                diseaseScans.innerHTML = `
+                    <div class="flex justify-between items-center p-2 bg-white rounded">
+                        <span class="text-sm">${farmData.diseaseAnalysis.disease}</span>
+                        <span class="text-xs text-gray-500">${farmData.diseaseAnalysis.confidence}%</span>
+                    </div>
+                `;
+            }
+            
+            if (farmData.stressAnalysis) {
+                const stressPercent = Math.round(farmData.stressAnalysis.stressed * 100);
+                stressAnalysis.innerHTML = `
+                    <div class="flex justify-between items-center p-2 bg-white rounded">
+                        <span class="text-sm">Stress Level</span>
+                        <span class="text-xs text-gray-500">${stressPercent}%</span>
+                    </div>
+                `;
+            }
+            
+            if (farmData.pestAnalysis) {
+                pestDetection.innerHTML = `
+                    <div class="flex justify-between items-center p-2 bg-white rounded">
+                        <span class="text-sm">${farmData.pestAnalysis.pest}</span>
+                        <span class="text-xs text-gray-500">${farmData.pestAnalysis.confidence}%</span>
+                    </div>
+                `;
+            }
+        }
+
+        function updateActionItems(alerts, healthScore) {
+            const actionItems = document.getElementById('actionItems');
+            let items = [];
+            
+            if (alerts === 0) {
+                items.push({
+                    icon: '✅',
+                    title: 'Farm Status: Healthy',
+                    description: 'All systems are functioning well. Continue regular monitoring and maintenance.',
+                    color: 'green'
+                });
+            } else {
+                if (farmData.diseaseAnalysis && farmData.diseaseAnalysis.disease !== 'Healthy Plant') {
+                    items.push({
+                        icon: '🌿',
+                        title: 'Disease Treatment Required',
+                        description: `${farmData.diseaseAnalysis.disease} detected. Apply recommended treatment immediately.`,
+                        color: 'red'
+                    });
+                }
+                
+                if (farmData.stressAnalysis && farmData.stressAnalysis.stressed > 0.6) {
+                    items.push({
+                        icon: '💧',
+                        title: 'High Stress Levels',
+                        description: 'Plants showing stress. Check irrigation, temperature, and light conditions.',
+                        color: 'yellow'
+                    });
+                }
+                
+                if (farmData.pestAnalysis && farmData.pestAnalysis.pest !== 'No Pests Detected') {
+                    items.push({
+                        icon: '🦗',
+                        title: 'Pest Control Needed',
+                        description: `${farmData.pestAnalysis.pest} detected. Implement control measures in affected areas.`,
+                        color: 'orange'
+                    });
+                }
+            }
+            
+            actionItems.innerHTML = items.map(item => `
+                <div class="flex items-center p-4 bg-${item.color}-50 rounded-lg border border-${item.color}-200">
+                    <span class="text-2xl mr-4">${item.icon}</span>
+                    <div>
+                        <h3 class="font-medium text-gray-800">${item.title}</h3>
+                        <p class="text-sm text-gray-600">${item.description}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Remove dragover class when dragging leaves
+        document.addEventListener('dragleave', (e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) {
+                document.querySelectorAll('.dragover').forEach(el => {
+                    el.classList.remove('dragover');
+                });
+            }
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9818125891d0d5ee',t:'MTc1ODI3NDMwMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
